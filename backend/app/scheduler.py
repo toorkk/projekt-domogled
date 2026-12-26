@@ -48,3 +48,6 @@ async def weekly_update():
             + "\n\nPodrobnosti so v logih na Railway."
         )
         await asyncio.to_thread(send_error_email, f"DOMOGLED: NAPAKA PRI POSODABLJANJU ({len(errors)})", body)
+
+    # vrnemo napake za posodobi_lokalno.py (exit code)
+    return errors

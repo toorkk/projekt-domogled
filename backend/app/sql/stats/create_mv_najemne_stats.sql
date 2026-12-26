@@ -68,14 +68,15 @@ WITH konstante AS (
         
         -- DATUMI NAJEMA
         -- =============
+        -- GURS od decembra 2026 ne objavlja več datumov najema, zato se kot začetek najema uporabi datum sklenitve
         np.datum_uveljavitve,
-        np.datum_zacetka_najemanja,
+        COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) as datum_zacetka_najemanja,
         np.datum_zakljucka_najema,
         np.datum_sklenitve,
         
         -- IZRAČUN LETA NAJEMA
         -- ===================
-        EXTRACT(YEAR FROM np.datum_zacetka_najemanja) as leto_zacetka,
+        EXTRACT(YEAR FROM COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve)) as leto_zacetka,
         CASE 
             WHEN np.datum_zakljucka_najema IS NOT NULL 
             THEN EXTRACT(YEAR FROM np.datum_zakljucka_najema)
@@ -93,8 +94,8 @@ WITH konstante AS (
         AND n.obcina IS NOT NULL
         AND np.datum_uveljavitve IS NOT NULL
         AND n.vrsta_nepremicnine IN (1, 2) -- ni vkljucenih sob (16) ker mislim da bi prevec vplivalo na podatke
-        AND np.datum_zacetka_najemanja IS NOT NULL
-        AND np.datum_zacetka_najemanja > k.MIN_DATUM
+        AND COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) IS NOT NULL
+        AND COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) > k.MIN_DATUM
         AND (np.datum_zakljucka_najema IS NULL OR np.datum_zakljucka_najema > k.MIN_DATUM)
         AND np.datum_uveljavitve > k.MIN_DATUM
         AND np.datum_sklenitve > k.MIN_DATUM

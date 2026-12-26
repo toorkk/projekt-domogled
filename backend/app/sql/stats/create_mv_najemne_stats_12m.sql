@@ -65,15 +65,16 @@ WITH najemni_podatki AS (
         
         -- DATUMI NAJEMA
         -- =============
+        -- GURS od decembra 2026 ne objavlja več datumov najema, zato se kot začetek najema uporabi datum sklenitve
         np.datum_uveljavitve,
-        np.datum_zacetka_najemanja,
+        COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) as datum_zacetka_najemanja,
         np.datum_zakljucka_najema,
         np.datum_sklenitve,
         
         -- PREVERJANJE ALI JE NAJEM AKTIVEN V ZADNJIH 12 MESECIH
         -- ====================================================
         CASE 
-            WHEN np.datum_zacetka_najemanja <= CURRENT_DATE
+            WHEN COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) <= CURRENT_DATE
                 AND (np.datum_zakljucka_najema IS NULL 
                      OR np.datum_zakljucka_najema >= CURRENT_DATE - INTERVAL '12 months')
             THEN 1 
@@ -90,7 +91,7 @@ WITH najemni_podatki AS (
         AND n.obcina IS NOT NULL
         AND np.datum_uveljavitve IS NOT NULL
         AND n.vrsta_nepremicnine IN (1, 2)
-        AND np.datum_zacetka_najemanja IS NOT NULL
+        AND COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) IS NOT NULL
         AND np.datum_uveljavitve IS NOT NULL
         AND np.datum_sklenitve IS NOT NULL
         -- Vključimo najeme, ki so bili aktivni v zadnjih 12 mesecih
@@ -99,10 +100,10 @@ WITH najemni_podatki AS (
             np.datum_sklenitve >= CURRENT_DATE - INTERVAL '12 months'
             OR
             -- Ali najemi, ki so se začeli v zadnjih 12 mesecih
-            np.datum_zacetka_najemanja >= CURRENT_DATE - INTERVAL '12 months'
+            COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) >= CURRENT_DATE - INTERVAL '12 months'
             OR
             -- Ali najemi, ki so bili aktivni v zadnjih 12 mesecih (se niso končali ali so se končali v zadnjih 12 mesecih)
-            (np.datum_zacetka_najemanja < CURRENT_DATE 
+            (COALESCE(np.datum_zacetka_najemanja, np.datum_sklenitve) < CURRENT_DATE 
              AND (np.datum_zakljucka_najema IS NULL 
                   OR np.datum_zakljucka_najema >= CURRENT_DATE - INTERVAL '12 months'))
         )

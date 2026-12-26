@@ -3,6 +3,7 @@
 -- =============================================================================
 -- Namen: Ustvari en zapis za vsako nepremičnino (kombinacija sifra_ko, stevilka_stavbe, stevilka_dela_stavbe)
 -- ki ima vsaj en zapis vrste 'stanovanje' ali 'hiša'
+-- GURS od decembra 2026 ne objavlja več datumov najema, zato se kot začetek najema uporabi datum sklenitve
 -- =============================================================================
 
 INSERT INTO core.np_del_stavbe_deduplicated (
@@ -40,7 +41,7 @@ vsi_posel_ids_nepremicnine AS (
         vn.stevilka_stavbe, 
         vn.stevilka_dela_stavbe,
         ARRAY_AGG(ds.posel_id ORDER BY 
-            p.datum_zacetka_najemanja DESC NULLS LAST,
+            COALESCE(p.datum_zacetka_najemanja, p.datum_sklenitve) DESC NULLS LAST,
             p.datum_prenehanja_najemanja DESC NULLS LAST,
             p.datum_sklenitve DESC NULLS LAST,  -- kot backup
             ds.posel_id DESC
@@ -82,7 +83,7 @@ najnovejsi_zapisi AS (
         -- Prioriteta za izbiro "najnovejše" vrstice:
         CASE WHEN ds.vrsta_nepremicnine IN (1, 2, 16) THEN 0 ELSE 1 END,  -- 1. vzami samo domove
         CASE WHEN ds.tip_rabe = 'bivalno' THEN 0 ELSE 1 END,  -- 1.2 vzami samo bivalne prostore
-        p.datum_zacetka_najemanja DESC NULLS LAST,
+        COALESCE(p.datum_zacetka_najemanja, p.datum_sklenitve) DESC NULLS LAST,
         p.datum_prenehanja_najemanja DESC NULLS LAST,
         p.datum_sklenitve DESC NULLS LAST,
         ds.posel_id DESC
@@ -121,7 +122,7 @@ zadnji_podatki_posel AS (
     INNER JOIN core.np_posel posel ON posel.posel_id = ANY(vpn.vsi_povezani_posel_ids) 
                                     AND posel.datum_sklenitve IS NOT NULL
     ORDER BY vpn.sifra_ko, vpn.stevilka_stavbe, vpn.stevilka_dela_stavbe,
-            posel.datum_zacetka_najemanja DESC NULLS LAST,
+            COALESCE(posel.datum_zacetka_najemanja, posel.datum_sklenitve) DESC NULLS LAST,
             posel.datum_prenehanja_najemanja DESC NULLS LAST,
             posel.datum_sklenitve DESC NULLS LAST,  -- kot backup
             posel.posel_id DESC
